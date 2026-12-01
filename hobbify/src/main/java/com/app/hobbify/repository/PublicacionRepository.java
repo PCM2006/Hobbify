@@ -12,8 +12,10 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.app.hobbify.model.BusquedaRequest;
 import com.app.hobbify.model.CategoriaItem;
 import com.app.hobbify.model.CrearPublicacionRequest;
+import com.app.hobbify.model.Pagina;
 import com.app.hobbify.model.PublicacionDetalle;
 
 @Repository
@@ -38,6 +40,9 @@ public class PublicacionRepository {
                    COALESCE(t.ubicacion, ch.ubicacion) AS ubicacion,
                    COALESCE(t.enlace_en_linea, ch.enlace_en_linea) AS enlace_en_linea,
                    t.nivel, ch.ponente
+            """;
+
+    private static final String FROM_BASE = """
             FROM public.publicaciones p
             JOIN public.empresas e ON e.id_usuario = p.id_empresa
             LEFT JOIN public.lugares l ON l.id_publicacion = p.id_publicacion
@@ -54,62 +59,129 @@ public class PublicacionRepository {
 
     public List<PublicacionDetalle> listarPublicadas(String q, String tipo, Long categoriaId,
                                                      String precio, String ciudad, Boolean destacada) {
-        StringBuilder sql = new StringBuilder(SELECT_BASE).append("WHERE p.estado = 'publicada'");
-        Map<String, Object> params = new HashMap<>();
+        BusquedaRequest filtros = new BusquedaRequest(q, null, null, tipo, categoriaId,
+                precio, ciudad, destacada, null, null, null);
+        ConsultaBusqueda consulta = prepararBusqueda(filtros);
+        return ejecutarConsulta(SELECT_BASE + FROM_BASE + consulta.where() + consulta.orden(), consulta.params());
+    }
 
-        if (q != null && !q.isBlank()) {
-            sql.append(" AND (p.titulo ILIKE :q OR p.descripcion ILIKE :q OR e.nombre_comercial ILIKE :q)");
-            params.put("q", "%" + q.trim() + "%");
+    public Pagina<PublicacionDetalle> buscar(BusquedaRequest filtros) {
+        ConsultaBusqueda consulta = prepararBusqueda(filtros);
+        long total = jdbc.sql("SELECT count(*) " + FROM_BASE + consulta.where())
+                .params(consulta.params()).query(Long.class).single();
+        Map<String, Object> params = new HashMap<>(consulta.params());
+        params.put("limit", filtros.size());
+        params.put("offset", (long) filtros.page() * filtros.size());
+        List<PublicacionDetalle> contenido = ejecutarConsulta(
+                SELECT_BASE + FROM_BASE + consulta.where() + consulta.orden() + " LIMIT :limit OFFSET :offset", params);
+        return Pagina.de(contenido, filtros.page(), filtros.size(), total);
+    }
+
+    private ConsultaBusqueda prepararBusqueda(BusquedaRequest filtros) {
+        StringBuilder sql = new StringBuilder(" WHERE p.estado = 'publicada'");
+        Map<String, Object> params = new HashMap<>();
+        String orden = " ORDER BY p.destacada DESC, p.publicada_en DESC, p.id_publicacion DESC";
+
+        if (filtros.q() != null) {
+            agregarTexto(params, "q", filtros.q());
+            sql.append(" AND (").append(coincidencia("p.titulo", "q"))
+                    .append(" OR p.descripcion ILIKE :qPatron ESCAPE '!'")
+                    .append(" OR ").append(coincidencia("e.nombre_comercial", "q"))
+                    .append(" OR ").append(coincidenciaEtiqueta("q")).append(")");
+            orden = """
+                     ORDER BY GREATEST(
+                        public.word_similarity(:q, p.titulo),
+                        public.word_similarity(:q, e.nombre_comercial),
+                        COALESCE((SELECT max(public.word_similarity(:q, c.nombre))
+                                  FROM public.publicacion_categoria pc
+                                  JOIN public.categorias c ON c.id_categoria = pc.id_categoria
+                                  WHERE pc.id_publicacion = p.id_publicacion), 0)) DESC,
+                        p.destacada DESC, p.publicada_en DESC, p.id_publicacion DESC
+                    """;
         }
-        if (tipo != null && !tipo.isBlank()) {
+        if (filtros.nombre() != null) {
+            agregarTexto(params, "nombre", filtros.nombre());
+            sql.append(" AND ").append(coincidencia("p.titulo", "nombre"));
+        }
+        for (int i = 0; i < filtros.etiquetas().size(); i++) {
+            String clave = "etiqueta" + i;
+            agregarTexto(params, clave, filtros.etiquetas().get(i));
+            sql.append(" AND ").append(coincidenciaEtiqueta(clave));
+        }
+        if (filtros.tipo() != null) {
             sql.append(" AND p.tipo = :tipo");
-            params.put("tipo", tipo.trim());
+            params.put("tipo", filtros.tipo());
         }
-        if (categoriaId != null) {
+        if (filtros.categoriaId() != null) {
             sql.append("""
                      AND EXISTS (
                         SELECT 1 FROM public.publicacion_categoria pc
                         WHERE pc.id_publicacion = p.id_publicacion AND pc.id_categoria = :categoriaId)
                     """);
-            params.put("categoriaId", categoriaId);
+            params.put("categoriaId", filtros.categoriaId());
         }
-        if ("gratis".equalsIgnoreCase(precio)) {
+        if ("gratis".equals(filtros.precio())) {
             sql.append(" AND p.precio = 0");
-        } else if ("pago".equalsIgnoreCase(precio)) {
+        } else if ("pago".equals(filtros.precio())) {
             sql.append(" AND p.precio > 0");
         }
-        if (ciudad != null && !ciudad.isBlank()) {
+        if (filtros.ciudad() != null) {
             sql.append("""
-                     AND (COALESCE(l.ciudad, lt.ciudad) ILIKE :ciudad
-                          OR COALESCE(t.ubicacion, ch.ubicacion) ILIKE :ciudad)
+                     AND (COALESCE(l.ciudad, lt.ciudad) ILIKE :ciudad ESCAPE '!'
+                          OR COALESCE(t.ubicacion, ch.ubicacion) ILIKE :ciudad ESCAPE '!')
                     """);
-            params.put("ciudad", "%" + ciudad.trim() + "%");
+            params.put("ciudad", patron(filtros.ciudad()));
         }
-        if (destacada != null) {
+        if (filtros.destacada() != null) {
             sql.append(" AND p.destacada = :destacada");
-            params.put("destacada", destacada);
+            params.put("destacada", filtros.destacada());
         }
-
-        sql.append(" ORDER BY p.destacada DESC, p.publicada_en DESC, p.id_publicacion DESC");
-        return ejecutarConsulta(sql.toString(), params);
+        if (filtros.modalidad() != null) {
+            sql.append(" AND COALESCE(t.modalidad, ch.modalidad) = :modalidad");
+            params.put("modalidad", filtros.modalidad());
+        }
+        return new ConsultaBusqueda(sql.toString(), orden, params);
     }
+
+    private static String coincidencia(String columna, String clave) {
+        return "(" + columna + " ILIKE :" + clave + "Patron ESCAPE '!'"
+                + " OR (length(:" + clave + ") >= 3 AND public.word_similarity(:"
+                + clave + ", " + columna + ") >= 0.5))";
+    }
+
+    private static String coincidenciaEtiqueta(String clave) {
+        return "EXISTS (SELECT 1 FROM public.publicacion_categoria pc"
+                + " JOIN public.categorias c ON c.id_categoria = pc.id_categoria"
+                + " WHERE pc.id_publicacion = p.id_publicacion AND " + coincidencia("c.nombre", clave) + ")";
+    }
+
+    private static void agregarTexto(Map<String, Object> params, String clave, String texto) {
+        params.put(clave, texto);
+        params.put(clave + "Patron", patron(texto));
+    }
+
+    private static String patron(String texto) {
+        return "%" + texto.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+    }
+
+    private record ConsultaBusqueda(String where, String orden, Map<String, Object> params) {}
 
     public Optional<PublicacionDetalle> buscarPorId(long idPublicacion) {
         List<PublicacionDetalle> resultado = ejecutarConsulta(
-                SELECT_BASE + "WHERE p.id_publicacion = :idPublicacion",
+                SELECT_BASE + FROM_BASE + "WHERE p.id_publicacion = :idPublicacion",
                 Map.of("idPublicacion", idPublicacion));
         return resultado.stream().findFirst();
     }
 
     public List<PublicacionDetalle> listarPorEmpresa(long idEmpresa) {
         return ejecutarConsulta(
-                SELECT_BASE + "WHERE p.id_empresa = :idEmpresa ORDER BY p.creada_en DESC, p.id_publicacion DESC",
+                SELECT_BASE + FROM_BASE + "WHERE p.id_empresa = :idEmpresa ORDER BY p.creada_en DESC, p.id_publicacion DESC",
                 Map.of("idEmpresa", idEmpresa));
     }
 
     public List<PublicacionDetalle> listarFavoritas(long idUsuario) {
         return ejecutarConsulta(
-                SELECT_BASE + """
+                SELECT_BASE + FROM_BASE + """
                         JOIN public.favoritos f ON f.id_publicacion = p.id_publicacion
                         WHERE f.id_usuario = :idUsuario AND p.estado = 'publicada'
                         ORDER BY f.guardado_en DESC
