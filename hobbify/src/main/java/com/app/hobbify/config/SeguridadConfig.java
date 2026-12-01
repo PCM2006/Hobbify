@@ -47,6 +47,13 @@ class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/registro", "/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/empresas/me", "/api/v1/empresas/me/presentacion").hasRole("EMPRESA")
                         .requestMatchers(HttpMethod.GET, "/api/v1/empresas/{id:[0-9]+}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/publicaciones/mias").hasRole("EMPRESA")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/publicaciones").hasRole("EMPRESA")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/publicaciones",
+                                "/api/v1/publicaciones/{id:[0-9]+}",
+                                "/api/v1/categorias",
+                                "/api/v1/resenas/publicacion/{id:[0-9]+}").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(config -> config.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .logout(config -> config
@@ -59,7 +66,7 @@ class SeguridadConfig {
     UrlBasedCorsConfigurationSource cors(@Value("${hobbify.frontend.origenes}") List<String> origenes) {
         var configuracion = new CorsConfiguration();
         configuracion.setAllowedOrigins(origenes);
-        configuracion.setAllowedMethods(List.of("GET", "POST", "PUT"));
+        configuracion.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
         configuracion.setAllowedHeaders(List.of("Content-Type", "X-CSRF-TOKEN"));
         configuracion.setAllowCredentials(true);
 
