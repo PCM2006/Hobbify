@@ -47,10 +47,10 @@ class BusquedaIntegrationTests {
                     """, Long.class, UUID.randomUUID() + "@busqueda.test");
             jdbc.update("INSERT INTO public.empresas (id_usuario, nombre_comercial) VALUES (?, 'Organizador de prueba')", empresa);
             etiqueta = jdbc.queryForObject("INSERT INTO public.categorias (nombre) VALUES (?) RETURNING id_categoria",
-                    Long.class, "ceramica-" + UUID.randomUUID());
+                    Long.class, "cerámica-" + UUID.randomUUID());
             segundaEtiqueta = jdbc.queryForObject("INSERT INTO public.categorias (nombre) VALUES (?) RETURNING id_categoria",
                     Long.class, "artesania-" + UUID.randomUUID());
-            porNombre = crearLugar("Ceramica inicial", "publicada", 0, false, "La Paz");
+            porNombre = crearLugar("Cerámica inicial", "publicada", 0, false, "La Paz");
             porEtiqueta = crearLugar("Manos creativas", "publicada", 25, true, "La Paz");
             otraPublicacion = crearLugar("Ajedrez competitivo", "publicada", 0, false, "Sucre");
             long borrador = crearLugar("Ceramica privada", "borrador", 0, false, "La Paz");
@@ -84,6 +84,7 @@ class BusquedaIntegrationTests {
         assertThat(ids(buscar("q=ceramca"))).containsExactlyInAnyOrder(porNombre, porEtiqueta);
         assertThat(ids(buscar("nombre=ceramca"))).containsExactly(porNombre);
         assertThat(ids(buscar("etiquetas=ceramca"))).containsExactly(porEtiqueta);
+        assertThat(ids(buscar("q=cer%C3%A1mica"))).containsExactlyInAnyOrder(porNombre, porEtiqueta);
     }
 
     @Test
@@ -119,7 +120,7 @@ class BusquedaIntegrationTests {
         Map<?, ?> resultado = buscar("nombre=%20CERAMICA%20&tipo=%20LUGAR%20");
         assertThat(ids(resultado)).containsExactly(porNombre);
         assertThat(((Number) resultado.get("page")).intValue()).isZero();
-        assertThat(((Number) resultado.get("size")).intValue()).isEqualTo(20);
+        assertThat(((Number) resultado.get("size")).intValue()).isEqualTo(9);
         assertThat(ids(buscar("q=%20%20&categoriaId=" + etiqueta))).containsExactly(porEtiqueta);
     }
 
@@ -155,6 +156,28 @@ class BusquedaIntegrationTests {
         Map<?, ?> resultado = buscar("categoriaId=" + etiqueta + "&page=2147483647&size=100");
         assertThat(ids(resultado)).isEmpty();
         assertThat(total(resultado)).isEqualTo(1);
+    }
+
+    @Test
+    void distribuyeVeinteResultadosEnPaginasDeNueveNueveYDos() {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            for (int i = 0; i < 18; i++) {
+                crearLugar("Ceramica sesión " + i, "publicada", 0, false, "La Paz");
+            }
+        });
+        Map<?, ?> primera = buscar("q=ceramica");
+        Map<?, ?> segunda = buscar("q=ceramica&page=1");
+        Map<?, ?> tercera = buscar("q=ceramica&page=2");
+        assertThat(ids(primera)).hasSize(9);
+        assertThat(ids(segunda)).hasSize(9);
+        assertThat(ids(tercera)).hasSize(2);
+        assertThat(total(primera)).isEqualTo(20);
+        assertThat(((Number) primera.get("totalPages")).longValue()).isEqualTo(3);
+        assertThat(tercera.get("last")).isEqualTo(true);
+        java.util.Set<Long> todos = new java.util.HashSet<>(ids(primera));
+        todos.addAll(ids(segunda));
+        todos.addAll(ids(tercera));
+        assertThat(todos).hasSize(20);
     }
 
     @Test

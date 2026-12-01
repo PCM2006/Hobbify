@@ -32,7 +32,7 @@ public record BusquedaRequest(
         ciudad = normalizar(ciudad);
         modalidad = normalizar(modalidad);
         page = page == null ? 0 : page;
-        size = size == null ? 20 : size;
+        size = size == null ? 9 : size;
     }
 
     private static String normalizar(String valor) {

@@ -189,7 +189,7 @@ paths:
         Las categorías asociadas son las etiquetas. Las coincidencias textuales son parciales
         o aproximadas (pg_trgm, mínimo 0.5 para textos de tres o más caracteres).
         Con q, ordena por similitud descendente; luego destacada, publicadaEn e ID descendentes.
-        Sin q, aplica solamente estos tres últimos criterios. Ignora mayúsculas y espacios
+        Sin q, aplica solamente estos tres últimos criterios. Ignora tildes, mayúsculas y espacios
         en los extremos. Los caracteres % y _ se buscan literalmente.
       parameters:
         - name: q
@@ -260,7 +260,7 @@ paths:
             type: integer
             minimum: 1
             maximum: 100
-            default: 20
+            default: 9
       responses:
         '200':
           description: Página de publicaciones. Fuera de rango, content está vacío y conserva los totales.

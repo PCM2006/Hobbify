@@ -85,14 +85,14 @@ public class PublicacionRepository {
         if (filtros.q() != null) {
             agregarTexto(params, "q", filtros.q());
             sql.append(" AND (").append(coincidencia("p.titulo", "q"))
-                    .append(" OR p.descripcion ILIKE :qPatron ESCAPE '!'")
+                    .append(" OR public.unaccent(p.descripcion) ILIKE public.unaccent(:qPatron) ESCAPE '!'")
                     .append(" OR ").append(coincidencia("e.nombre_comercial", "q"))
                     .append(" OR ").append(coincidenciaEtiqueta("q")).append(")");
             orden = """
                      ORDER BY GREATEST(
-                        public.word_similarity(:q, p.titulo),
-                        public.word_similarity(:q, e.nombre_comercial),
-                        COALESCE((SELECT max(public.word_similarity(:q, c.nombre))
+                        public.word_similarity(public.unaccent(:q), public.unaccent(p.titulo)),
+                        public.word_similarity(public.unaccent(:q), public.unaccent(e.nombre_comercial)),
+                        COALESCE((SELECT max(public.word_similarity(public.unaccent(:q), public.unaccent(c.nombre)))
                                   FROM public.publicacion_categoria pc
                                   JOIN public.categorias c ON c.id_categoria = pc.id_categoria
                                   WHERE pc.id_publicacion = p.id_publicacion), 0)) DESC,
@@ -127,8 +127,8 @@ public class PublicacionRepository {
         }
         if (filtros.ciudad() != null) {
             sql.append("""
-                     AND (COALESCE(l.ciudad, lt.ciudad) ILIKE :ciudad ESCAPE '!'
-                          OR COALESCE(t.ubicacion, ch.ubicacion) ILIKE :ciudad ESCAPE '!')
+                     AND (public.unaccent(COALESCE(l.ciudad, lt.ciudad)) ILIKE public.unaccent(:ciudad) ESCAPE '!'
+                          OR public.unaccent(COALESCE(t.ubicacion, ch.ubicacion)) ILIKE public.unaccent(:ciudad) ESCAPE '!')
                     """);
             params.put("ciudad", patron(filtros.ciudad()));
         }
@@ -144,9 +144,9 @@ public class PublicacionRepository {
     }
 
     private static String coincidencia(String columna, String clave) {
-        return "(" + columna + " ILIKE :" + clave + "Patron ESCAPE '!'"
-                + " OR (length(:" + clave + ") >= 3 AND public.word_similarity(:"
-                + clave + ", " + columna + ") >= 0.5))";
+        return "(public.unaccent(" + columna + ") ILIKE public.unaccent(:" + clave + "Patron) ESCAPE '!'"
+                + " OR (length(:" + clave + ") >= 3 AND public.word_similarity(public.unaccent(:"
+                + clave + "), public.unaccent(" + columna + ")) >= 0.5))";
     }
 
     private static String coincidenciaEtiqueta(String clave) {

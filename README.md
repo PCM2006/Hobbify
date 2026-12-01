@@ -4,7 +4,7 @@ Hobbify conecta a personas con talleres, lugares de reunión y charlas relaciona
 
 ## Backend local
 
-Necesitas Java 21 y un servidor PostgreSQL con las extensiones `btree_gist` y `pg_trgm` disponibles. Usa pgAdmin o `psql` para crear una base **vacía** llamada `hobbify`, con tu usuario de desarrollo como propietario. Flyway aplica el esquema en el primer arranque, así que basta con crear la base.
+Necesitas Java 21 y un servidor PostgreSQL con las extensiones `btree_gist`, `pg_trgm` y `unaccent` disponibles. Usa pgAdmin o `psql` para crear una base **vacía** llamada `hobbify`, con tu usuario de desarrollo como propietario. Flyway aplica el esquema en el primer arranque, así que basta con crear la base.
 
 Desde la raíz del repositorio, abre PowerShell y entra al módulo.
 
@@ -67,7 +67,7 @@ Consulta la [referencia de integración](hobbify/docs/integracion-frontend.md) p
 
 ## Búsquedas
 
-La búsqueda pública paginada está en `GET /api/v1/busquedas?q=ceramica&page=0&size=20`. Busca por similitud en títulos y etiquetas y admite filtros combinables. Consulta los parámetros y la respuesta en la [referencia de integración](hobbify/docs/integracion-frontend.md#búsquedas-y-paginación).
+La búsqueda pública paginada está en `GET /api/v1/busquedas?q=ceramica&page=0&size=9`. Busca por similitud en títulos y etiquetas y admite filtros combinables. Consulta los parámetros y la respuesta en la [referencia de integración](hobbify/docs/integracion-frontend.md#búsquedas-y-paginación).
 
 ## Pruebas en Postman
 
