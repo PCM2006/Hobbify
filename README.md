@@ -76,3 +76,12 @@ Si la importación se bloquea, puedes ejecutar la misma colección con Newman de
 ```powershell
 npx.cmd --yes newman@6.2.3 run .\postman\Hobbify.postman_collection.json
 ```
+
+### Exportación de inscritos en Excel
+
+1. Inicia sesión como empresa en Postman y conserva la cookie `JSESSIONID`. Usa el mismo host y puerto para cada solicitud.
+2. Consulta `GET {{baseUrl}}/publicaciones/mias` y copia el `id` de una publicación propia. El `baseUrl` de la colección ya incluye `/api/v1`.
+3. Para descargar por publicación, usa `GET {{baseUrl}}/empresas/me/publicaciones/12/inscritos.xlsx`, reemplazando `12` por el ID que copiaste. Para descargar el consolidado, usa `GET {{baseUrl}}/empresas/me/publicaciones/inscritos.xlsx`.
+4. Envía cada `GET` con **Send and Download** y abre el `.xlsx`. El archivo debe incluir una fila por inscripción con la publicación, el nombre, el correo, la fecha y el estado. Si todavía no hay inscritos, verás solo los encabezados.
+
+Para probar con datos, inscríbete en un taller gratuito desde otra sesión con una cuenta personal y vuelve a descargar con la sesión de empresa. Una empresa distinta recibe `404` si intenta exportar esa publicación. Las descargas `GET` usan la cookie de sesión.
