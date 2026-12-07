@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DataSourcePerFileMappings">
+    <file url="file://$PROJECT_DIR$/hobbify/src/main/resources/db/migration/V1__crear_esquema_hobbify.sql" value="8a8ef565-d43d-4051-b40c-4de5e6ef8d35" />
+  </component>
+</project>

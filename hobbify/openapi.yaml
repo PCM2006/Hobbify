@@ -152,6 +152,71 @@ paths:
           description: Sesión ausente, vencida o cuenta no disponible.
         '403':
           description: Sesión de cuenta personal o token CSRF ausente o inválido.
+  /api/v1/empresas/me/publicaciones/{id}/inscritos:
+    get:
+      operationId: listarInscritosEmpresa
+      summary: Listar las inscripciones de una publicación propia
+      security:
+        - Sesion: []
+      parameters:
+        - name: id
+          in: path
+          description: ID de la publicación.
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Inscripciones de la más reciente a la más antigua. Devuelve una lista vacía si todavía no hay inscripciones.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InscritoEmpresaItem'
+        '401':
+          description: Sesión ausente, vencida o cuenta no disponible.
+        '403':
+          description: La sesión pertenece a una cuenta personal.
+        '404':
+          description: La publicación no existe o no pertenece a la empresa de la sesión.
+  /api/v1/empresas/me/publicaciones/{id}/inscritos.xlsx:
+    get:
+      operationId: exportarInscritosPorPublicacion
+      summary: Descargar en Excel las inscripciones de una publicación propia
+      security:
+        - Sesion: []
+      parameters:
+        - name: id
+          in: path
+          description: ID de la publicación.
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          $ref: '#/components/responses/InscritosExcel'
+        '401':
+          description: Sesión ausente, vencida o cuenta no disponible.
+        '403':
+          description: La sesión pertenece a una cuenta personal.
+        '404':
+          description: La publicación no existe o no pertenece a la empresa de la sesión.
+  /api/v1/empresas/me/publicaciones/inscritos.xlsx:
+    get:
+      operationId: exportarInscritosConsolidados
+      summary: Descargar en Excel las inscripciones de todas las publicaciones propias
+      security:
+        - Sesion: []
+      responses:
+        '200':
+          $ref: '#/components/responses/InscritosExcel'
+        '401':
+          description: Sesión ausente, vencida o cuenta no disponible.
+        '403':
+          description: La sesión pertenece a una cuenta personal.
   /api/v1/empresas/{id}:
     get:
       operationId: consultarPerfilPublico
@@ -285,6 +350,19 @@ components:
       schema:
         type: string
   responses:
+    InscritosExcel:
+      description: Archivo con una fila por inscripción y las columnas Publicación, Nombre, Correo, Fecha de inscripción y Estado. Las fechas se muestran en hora de Bolivia. Si el alcance está vacío, el archivo conserva los encabezados.
+      headers:
+        Content-Disposition:
+          description: Nombre del archivo adjunto.
+          schema:
+            type: string
+            example: 'attachment; filename="inscritos-empresa.xlsx"'
+      content:
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+          schema:
+            type: string
+            format: binary
     Cuenta:
       description: Datos de la cuenta.
       content:
@@ -300,6 +378,25 @@ components:
     CsrfInvalido:
       description: Token CSRF ausente o inválido.
   schemas:
+    InscritoEmpresaItem:
+      type: object
+      required: [idInscripcion, nombre, correo, creadaEn, estado]
+      properties:
+        idInscripcion:
+          type: integer
+          format: int64
+        nombre:
+          type: string
+          description: Nombre y apellido de la persona cuando el apellido está disponible.
+        correo:
+          type: string
+          format: email
+        creadaEn:
+          type: string
+          format: date-time
+        estado:
+          type: string
+          enum: [pendiente_pago, confirmada, cancelada]
     PaginaPublicaciones:
       type: object
       required: [content, page, size, totalElements, totalPages, first, last]
