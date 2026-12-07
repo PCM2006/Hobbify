@@ -4,7 +4,7 @@ Hobbify conecta a personas con talleres, lugares de reunión y charlas relaciona
 
 ## Backend local
 
-Necesitas Java 21 y un servidor PostgreSQL con la extensión `btree_gist` disponible. Usa pgAdmin o `psql` para crear una base **vacía** llamada `hobbify`, con tu usuario de desarrollo como propietario. Flyway aplica el esquema en el primer arranque, así que basta con crear la base.
+Necesitas Java 21 y un servidor PostgreSQL con las extensiones `btree_gist`, `pg_trgm` y `unaccent` disponibles. Usa pgAdmin o `psql` para crear una base **vacía** llamada `hobbify`, con tu usuario de desarrollo como propietario. Flyway aplica el esquema en el primer arranque, así que basta con crear la base.
 
 Desde la raíz del repositorio, abre PowerShell y entra al módulo.
 
@@ -27,6 +27,10 @@ Arranca el backend desde `hobbify/`.
 ```
 
 Spring Boot carga `.env` tanto con `.\run-local.cmd` como con `.\mvnw.cmd spring-boot:run`. Si lo ejecutas desde IntelliJ, usa la carpeta `hobbify/` como directorio de trabajo. Las variables de entorno del proceso tienen prioridad sobre los valores del archivo.
+
+En macOS o Linux, desde la raíz del repositorio ejecuta `./hobbify/run-local.sh`. Este script entra al módulo y usa Maven para compilar antes de arrancar.
+
+En IntelliJ, selecciona la configuración compartida **Hobbify local** y ejecútala con Java 21. Esta configuración ejecuta `spring-boot:run` desde el módulo Maven y prepara las clases y las dependencias antes del arranque. Si faltan dependencias en el editor, recarga `hobbify/pom.xml` desde la ventana Maven (**Reload All Maven Projects**).
 
 En Windows, puedes fijar el JDK de Hobbify creando `.mvn/java-home.local` dentro de `hobbify/`. Escribe la ruta absoluta a la carpeta del JDK 21 en una sola línea y sin comillas. Tanto `.\mvnw.cmd` como `.\run-local.cmd` usan esa ruta. Git ignora este archivo local. Comprueba el JDK activo con `.\mvnw.cmd -version`.
 
@@ -64,6 +68,10 @@ Desde frontend, envía las peticiones con `credentials: 'include'` para conserva
 - `GET /api/v1/empresas/{id}` devuelve `perfil` y `publicaciones` sin exigir inicio de sesión. Usa como `id` el que devuelve el perfil privado. Las publicaciones se listan de la más reciente a la más antigua.
 
 Consulta la [referencia de integración](hobbify/docs/integracion-frontend.md) para ver cómo se corresponden los datos del prototipo con la API y el backlog.
+
+## Búsquedas
+
+La búsqueda pública paginada está en `GET /api/v1/busquedas?q=ceramica&page=0&size=9`. Busca por similitud en títulos y etiquetas y admite filtros combinables. Consulta los parámetros y la respuesta en la [referencia de integración](hobbify/docs/integracion-frontend.md#búsquedas-y-paginación).
 
 ## Pruebas en Postman
 

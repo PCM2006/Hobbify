@@ -50,6 +50,7 @@ class SeguridadConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/publicaciones/mias").hasRole("EMPRESA")
                         .requestMatchers(HttpMethod.POST, "/api/v1/publicaciones").hasRole("EMPRESA")
                         .requestMatchers(HttpMethod.GET,
+                                "/api/v1/busquedas",
                                 "/api/v1/publicaciones",
                                 "/api/v1/publicaciones/{id:[0-9]+}",
                                 "/api/v1/categorias",
