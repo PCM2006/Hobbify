@@ -180,6 +180,96 @@ paths:
                       $ref: '#/components/schemas/PublicacionResumenEmpresa'
         '404':
           description: Empresa no encontrada o fuera del catálogo público.
+  /api/v1/busquedas:
+    get:
+      operationId: buscarPublicaciones
+      summary: Buscar publicaciones por nombre y etiquetas con filtros y paginación
+      description: >-
+        Acceso público. Solo publicaciones publicadas. Combina todos los filtros con AND.
+        Las categorías asociadas son las etiquetas. Las coincidencias textuales son parciales
+        o aproximadas (pg_trgm, mínimo 0.5 para textos de tres o más caracteres).
+        Con q, ordena por similitud descendente; luego destacada, publicadaEn e ID descendentes.
+        Sin q, aplica solamente estos tres últimos criterios. Ignora tildes, mayúsculas y espacios
+        en los extremos. Los caracteres % y _ se buscan literalmente.
+      parameters:
+        - name: q
+          in: query
+          description: Busca en título, nombre de empresa y etiquetas, o parcialmente en descripción.
+          schema:
+            type: string
+            maxLength: 160
+        - name: nombre
+          in: query
+          description: Busca exclusivamente en el título de la publicación.
+          schema:
+            type: string
+            maxLength: 160
+        - name: etiquetas
+          in: query
+          description: Cada nombre debe coincidir con alguna etiqueta asociada. Repite el parámetro para exigir varias.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 10
+            items:
+              type: string
+              maxLength: 80
+        - name: tipo
+          in: query
+          schema:
+            type: string
+            enum: [lugar, taller, charla]
+        - name: categoriaId
+          in: query
+          description: ID exacto de una categoría asociada.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: precio
+          in: query
+          schema:
+            type: string
+            enum: [gratis, pago]
+        - name: ciudad
+          in: query
+          description: Coincidencia parcial en ciudad del lugar o ubicación del evento.
+          schema:
+            type: string
+            maxLength: 100
+        - name: destacada
+          in: query
+          schema:
+            type: boolean
+        - name: modalidad
+          in: query
+          description: Aplica a talleres y charlas; excluye los lugares.
+          schema:
+            type: string
+            enum: [presencial, virtual, hibrida]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 9
+      responses:
+        '200':
+          description: Página de publicaciones. Fuera de rango, content está vacío y conserva los totales.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPublicaciones'
+        '400':
+          description: Filtros, tipos de parámetros o paginación inválidos.
 components:
   securitySchemes:
     Sesion:
@@ -210,6 +300,152 @@ components:
     CsrfInvalido:
       description: Token CSRF ausente o inválido.
   schemas:
+    PaginaPublicaciones:
+      type: object
+      required: [content, page, size, totalElements, totalPages, first, last]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicacionDetalle'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          format: int64
+          minimum: 0
+        first:
+          type: boolean
+        last:
+          type: boolean
+    CategoriaItem:
+      type: object
+      required: [id, nombre]
+      properties:
+        id:
+          type: integer
+          format: int64
+        idPadre:
+          type: integer
+          format: int64
+          nullable: true
+        nombre:
+          type: string
+        descripcion:
+          type: string
+          nullable: true
+        icono:
+          type: string
+          nullable: true
+    PublicacionDetalle:
+      type: object
+      required: [id, idEmpresa, nombreEmpresa, tipo, titulo, descripcion, destacada, estado, inscripcion, cuposOcupados, precio, creadaEn, publicadaEn, categorias]
+      properties:
+        id:
+          type: integer
+          format: int64
+        idEmpresa:
+          type: integer
+          format: int64
+        nombreEmpresa:
+          type: string
+        tipo:
+          type: string
+          enum: [lugar, taller, charla]
+        titulo:
+          type: string
+        descripcion:
+          type: string
+        imagenUrl:
+          type: string
+          nullable: true
+        destacada:
+          type: boolean
+        estado:
+          type: string
+          enum: [publicada]
+        inscripcion:
+          type: string
+          enum: [no_aplica, abierta, cerrada]
+        cupoMaximo:
+          type: integer
+          nullable: true
+        cuposOcupados:
+          type: integer
+          format: int64
+        precio:
+          type: number
+        moneda:
+          type: string
+          nullable: true
+        creadaEn:
+          type: string
+          format: date-time
+        publicadaEn:
+          type: string
+          format: date-time
+        ciudad:
+          type: string
+          nullable: true
+        direccion:
+          type: string
+          nullable: true
+        zona:
+          type: string
+          nullable: true
+        latitud:
+          type: number
+          nullable: true
+        longitud:
+          type: number
+          nullable: true
+        capacidad:
+          type: integer
+          nullable: true
+        horario:
+          type: string
+          nullable: true
+        idLugar:
+          type: integer
+          format: int64
+          nullable: true
+        inicioEn:
+          type: string
+          format: date-time
+          nullable: true
+        finEn:
+          type: string
+          format: date-time
+          nullable: true
+        modalidad:
+          type: string
+          enum: [presencial, virtual, hibrida]
+          nullable: true
+        ubicacion:
+          type: string
+          nullable: true
+        enlaceEnLinea:
+          type: string
+          nullable: true
+        nivel:
+          type: string
+          nullable: true
+        ponente:
+          type: string
+          nullable: true
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoriaItem'
     TipoCuenta:
       type: string
       enum: [USUARIO, EMPRESA]
