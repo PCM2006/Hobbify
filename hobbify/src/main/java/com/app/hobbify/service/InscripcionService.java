@@ -29,6 +29,10 @@ public class InscripcionService {
 
     public InscripcionItem inscribirse(String correo, long idPublicacion) {
         long idUsuario = buscarIdUsuario(correo);
+        if (inscripciones.esPublicacionPropia(idUsuario, idPublicacion)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No puedes inscribirte en tu propia publicación");
+        }
         try {
             long idCreada = inscripciones.crear(idUsuario, idPublicacion);
             return inscripciones.buscarPorId(idCreada)

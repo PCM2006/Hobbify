@@ -71,7 +71,9 @@ Consulta la [referencia de integración](hobbify/docs/integracion-frontend.md) p
 
 ## Búsquedas
 
-La búsqueda pública paginada está en `GET /api/v1/busquedas?q=ceramica&page=0&size=9`. Busca por similitud en títulos y etiquetas y admite filtros combinables. Consulta los parámetros y la respuesta en la [referencia de integración](hobbify/docs/integracion-frontend.md#búsquedas-y-paginación).
+La búsqueda pública paginada está en `GET /api/v1/busquedas?tipo=taller&page=0&size=9`. Acepta los tipos `lugar`, `taller` y `charla`, además de filtros por texto, etiquetas, categoría, precio, ciudad y modalidad. Devuelve `content` y los totales de paginación. Consulta el contrato OpenAPI para ver todos los parámetros.
+
+Si al cambiar de rama aparece un `NoSuchMethodError` en `BusquedaService`, detén el backend y ejecuta `sh ./mvnw clean spring-boot:run` desde `hobbify/` (en Windows, `.\mvnw.cmd clean spring-boot:run`). La compilación limpia elimina las clases de ramas anteriores. Si lo ejecutas desde IntelliJ, detén la ejecución antes de limpiar y vuelve a iniciarla después.
 
 ## Pruebas en Postman
 
@@ -93,3 +95,17 @@ npx.cmd --yes newman@6.2.3 run .\postman\Hobbify.postman_collection.json
 4. Envía cada `GET` con **Send and Download** y abre el `.xlsx`. El archivo debe incluir una fila por inscripción con la publicación, el nombre, el correo, la fecha y el estado. Si todavía no hay inscritos, verás solo los encabezados.
 
 Para probar con datos, inscríbete en un taller gratuito desde otra sesión con una cuenta personal y vuelve a descargar con la sesión de empresa. Una empresa distinta recibe `404` si intenta exportar esa publicación. Las descargas `GET` usan la cookie de sesión.
+
+## Inscritos y Excel en el panel de empresa
+
+En **Gestiona tus eventos**, usa **Ver inscritos** para consultar nombre, correo, fecha de inscripción y estado. La lista incluye las inscripciones confirmadas, pendientes de pago y canceladas. Las fechas se muestran en hora de Bolivia. **Exportar a Excel** descarga todas las inscripciones de esa publicación; **Exportar todos los inscritos a Excel** descarga las de todas las publicaciones de la empresa. Incluso sin inscripciones se genera un archivo con encabezados.
+
+El frontend envía la cookie de sesión tanto al consultar como al descargar. El backend comprueba que la cuenta sea una empresa activa y que la publicación le pertenezca. Las cuentas personales reciben `403` y las publicaciones ajenas o inexistentes devuelven `404`.
+
+Una empresa no puede inscribirse en sus propias publicaciones: el backend devuelve `403` sin crear la inscripción y la ficha deshabilita el botón con el mensaje «No puedes inscribirte en tu propia publicación». Puede inscribirse en talleres de otras empresas.
+
+- Lista: `GET /api/v1/empresas/me/publicaciones/{id}/inscritos`.
+- Excel de una publicación: `GET /api/v1/empresas/me/publicaciones/{id}/inscritos.xlsx`.
+- Excel de toda la empresa: `GET /api/v1/empresas/me/publicaciones/inscritos.xlsx`.
+
+Después de incorporar estos cambios, reinicia el backend para cargar los endpoints y Apache POI. No requiere migraciones adicionales de base de datos.

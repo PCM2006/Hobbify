@@ -158,6 +158,27 @@ class BusquedaIntegrationTests {
         assertThat(total(resultado)).isEqualTo(1);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"lugar", "taller", "charla"})
+    void filtraCatalogoPorCadaTipoSinOtrosFiltros(String tipo) {
+        long[] eventos = new long[2];
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            eventos[0] = crearEvento("taller", "presencial", porNombre, null);
+            eventos[1] = crearEvento("charla", "virtual", null, null);
+        });
+
+        Map<?, ?> resultado = buscar("tipo=" + tipo);
+        List<Long> esperados = switch (tipo) {
+            case "lugar" -> List.of(porNombre, porEtiqueta, otraPublicacion);
+            case "taller" -> List.of(eventos[0]);
+            case "charla" -> List.of(eventos[1]);
+            default -> throw new IllegalArgumentException(tipo);
+        };
+        assertThat(ids(resultado)).containsExactlyInAnyOrderElementsOf(esperados);
+        assertThat(total(resultado)).isEqualTo(esperados.size());
+        assertThat(contenido(resultado)).allSatisfy(item -> assertThat(item.get("tipo")).isEqualTo(tipo));
+    }
+
     @Test
     void distribuyeVeinteResultadosEnPaginasDeNueveNueveYDos() {
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {

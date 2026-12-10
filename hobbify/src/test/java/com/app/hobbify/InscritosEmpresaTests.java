@@ -2,8 +2,10 @@ package com.app.hobbify;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.ByteArrayInputStream;
@@ -18,15 +20,20 @@ import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
@@ -176,6 +183,50 @@ class InscritosEmpresaTests {
             assertThat(columnas)
                     .containsExactly("Publicación", "Nombre", "Correo", "Fecha de inscripción", "Estado");
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 100})
+    void empresaNoPuedeInscribirseEnSuPropioTallerAunqueLlameDirectamenteALaApi(int precio) throws Exception {
+        jdbc.update("UPDATE public.publicaciones SET precio = ?, moneda = 'BOB' WHERE id_publicacion = ?",
+                precio, idPublicacion);
+
+        solicitarInscripcion(ORGANIZADORA)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("No puedes inscribirte en tu propia publicación"));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM public.inscripciones WHERE id_publicacion = ?",
+                Long.class, idPublicacion)).isZero();
+    }
+
+    @Test
+    void empresaPuedeInscribirseEnElTallerDeOtraEmpresa() throws Exception {
+        crearEmpresa(OTRA_EMPRESA);
+
+        solicitarInscripcion(OTRA_EMPRESA)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estado").value("confirmada"))
+                .andExpect(jsonPath("$.idPublicacion").value(idPublicacion));
+    }
+
+    @Test
+    void usuarioPersonalPuedeSeguirInscribiendoseEnUnTaller() throws Exception {
+        crearUsuario("Ana", "Pérez", INSCRITA);
+
+        solicitarInscripcion(INSCRITA)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estado").value("confirmada"));
+    }
+
+    private ResultActions solicitarInscripcion(String correo) throws Exception {
+        MockHttpSession sesion = sesion(correo);
+        var respuesta = mvc.perform(get("/api/v1/auth/csrf").session(sesion))
+                .andExpect(status().isOk()).andReturn();
+        var token = (CsrfToken) respuesta.getRequest().getAttribute(CsrfToken.class.getName());
+        return mvc.perform(post("/api/v1/inscripciones").session(sesion)
+                .header(token.getHeaderName(), token.getToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"idPublicacion\":" + idPublicacion + "}"));
     }
 
     private long crearEmpresa(String correo) {

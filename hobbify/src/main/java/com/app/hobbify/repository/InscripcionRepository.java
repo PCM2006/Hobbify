@@ -63,6 +63,19 @@ public class InscripcionRepository {
                 .optional();
     }
 
+    public boolean esPublicacionPropia(long idUsuario, long idPublicacion) {
+        return jdbc.sql("""
+                SELECT EXISTS (
+                    SELECT 1 FROM public.publicaciones
+                    WHERE id_publicacion = :idPublicacion AND id_empresa = :idUsuario
+                )
+                """)
+                .param("idPublicacion", idPublicacion)
+                .param("idUsuario", idUsuario)
+                .query(Boolean.class)
+                .single();
+    }
+
     public long crear(long idUsuario, long idPublicacion) {
         return jdbc.sql("""
                 INSERT INTO public.inscripciones (id_usuario, id_publicacion, importe_acordado)
