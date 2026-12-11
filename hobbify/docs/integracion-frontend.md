@@ -5,9 +5,9 @@ El frontend React/Vite obtiene los datos públicos y de sesión desde la API. `A
 ## Cuentas y perfil empresarial
 
 - Usa la misma URL de host en ambos servicios durante el desarrollo. El origen permitido por defecto es `http://localhost:5173` y la API está en `http://localhost:8080/api/v1`.
-- La cuenta de demostración y el modo empresa del prototipo se derivan de datos locales y de la URL. Al integrar, usa `GET /auth/me` para obtener la identidad y el tipo de cuenta. Las rutas privadas requieren sesión con cookie y las escrituras requieren CSRF. Envía `credentials: 'include'` y renueva el token después del login o logout.
+- La identidad y el rol se obtienen del servidor. Usa `GET /auth/me` para obtener la identidad y el tipo de cuenta. Las rutas privadas requieren sesión con cookie y las escrituras requieren CSRF. Envía `credentials: 'include'` y renueva el token después del login o logout.
 - `GET /empresas/me` entrega el perfil propio. `PUT /empresas/me/presentacion` recibe los tres campos del formulario «Editar página» y conserva los datos de contacto. La respuesta contiene el perfil actualizado con el ID de la empresa.
-- `GET /empresas/{id}` devuelve el perfil y sus publicaciones visibles. El prototipo usa el nombre como clave en `/organizadores/:name` y en los seguimientos. El futuro adaptador debe usar el ID empresarial para relacionar publicaciones, perfiles y seguimientos, y usar el nombre solo para mostrarlo.
+- `GET /empresas/{id}` devuelve el perfil y los detalles completos de sus publicaciones publicadas, incluidas categorías, precio, fechas y ubicación. La ruta `/organizadores/:name` recibe el ID empresarial. No requiere sesión.
 
 | Campo del prototipo | Campo de presentación en la API |
 | --- | --- |
@@ -46,18 +46,20 @@ La respuesta contiene `content` (publicaciones con sus categorías), `page`, `si
 
 Lee `content` para renderizar las tarjetas y usa `last` para deshabilitar el botón siguiente. Al cambiar filtros, vuelve a `page=0`. El catálogo anterior `GET /api/v1/publicaciones` conserva su respuesta en lista y ahora también busca por similitud en etiquetas; para paginar, utiliza `/busquedas`.
 
-## Correspondencia con las pantallas del prototipo
+## Consulta pública y gestión privada
 
-| Pantalla o acción | Correspondencia para el backend |
-| --- | --- |
-| Publicar o editar un plan | El formulario usa `title`, `description`, `type`, `category`, `date`, `place`, `capacity` y `price`. Mapear a los datos comunes de la publicación y al detalle de su tipo. El servidor obtiene el organizador de la sesión. |
-| Tipos y fechas | El backlog y V1 reconocen lugares, talleres y charlas. El prototipo también muestra `Evento` y `Experiencia`, y su formulario deja fuera `Lugar`. Acordar la clasificación antes de exponer esos valores. El formulario tiene una fecha de calendario y V1 requiere inicio con hora y zona para talleres y charlas. |
-| Descubrir y filtrar | La ruta usa `q`, `cat`, `type` y `price`. El prototipo selecciona una categoría por plan. V1 admite varias etiquetas y el selector puede enviar una sola por ID mientras la pantalla siga con selección única. |
-| Ficha y cupos | La ficha necesita el ID de la publicación, el ID de la empresa y el cupo disponible. Usar los conteos del servidor al integrar, para evitar sumar dos veces las inscripciones cuando el contexto cargue los datos reales. |
-| Inscribirse y Mis entradas | El formulario de demostración pide nombre y correo. La inscripción real se asocia a la cuenta autenticada y el servidor comprueba apertura, duplicados y cupos. La pantalla puede mostrar el título, la fecha o el horario y el estado devuelto. |
-| Inscritos y Excel | La tabla muestra nombre, correo y estado. La API debe agregar fecha de inscripción y aplicar el alcance empresarial previsto en el backlog. La descarga debe incluir todos los registros que correspondan al alcance elegido. |
-| Favoritos, seguidos, intereses y métricas | El contexto usa IDs para favoritos, nombres de organizaciones para seguidos y etiquetas visibles para intereses. Usar IDs persistentes para las tres relaciones. El servidor calcula las métricas y la unicidad de las visitas. |
-| Precios | El prototipo muestra precios en Bs y simula reservas. El flujo de cobro corresponde a la ampliación y se integrará con la pasarela de terceros. |
+Inicio, catálogo, búsqueda, fichas y perfiles de empresa se pueden visitar sin cuenta. Las acciones privadas y el panel siguen requiriendo sesión.
+
+- `GET /publicaciones/{id}` solo entrega publicaciones publicadas; borradores y archivadas devuelven `404`.
+- `GET /publicaciones/mias/{id}` entrega cualquier estado exclusivamente a la empresa propietaria; cuenta personal: `403`, otra empresa: `404`.
+- `GET /publicaciones/mias` devuelve exclusivamente publicaciones de la empresa de la sesión. Usa `publicadaEn` para la fecha de publicación y `inscripcion` para apertura; `inicioEn` es la fecha de actividad.
+- El formulario admite `lugar`, `taller` y `charla`. Para lugares pide ciudad y dirección; para actividades, inicio, modalidad y ubicación o enlace según modalidad. El fin, si se indica, debe ser posterior al inicio.
+- Los tres tipos admiten `inscripcion`: `abierta`, `cerrada` o `no_aplica`, y cupo máximo opcional. Los lugares también admiten registro gratuito. Las etiquetas se eligen del catálogo común, sin duplicados, y se muestran todas en la ficha.
+- `POST /inscripciones` conserva la identidad de la sesión, apertura, precio y cupo del servidor. El duplicado devuelve `409`; el frontend vuelve a consultar la inscripción existente y muestra su estado, sin crear otro registro.
+- El MVP confirma inscripciones gratuitas. El modelo conserva los datos de precio para publicaciones de pago, pero la interfaz informa que el pago no está disponible y no simula un cobro.
+- Inscritos y XLSX mantienen la verificación de empresa activa y propiedad; el listado muestra nombre, correo, fecha y estado.
+
+La matriz de aceptación y las verificaciones están en [Sprints 1 y 2](sprints-1-2-aceptacion.md).
 
 ## Catálogo de desarrollo con 20 planes
 

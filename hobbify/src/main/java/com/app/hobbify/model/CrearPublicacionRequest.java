@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import org.hibernate.validator.constraints.URL;
 
 public record CrearPublicacionRequest(
         @NotBlank @Pattern(regexp = "lugar|taller|charla") String tipo,
@@ -35,7 +36,7 @@ public record CrearPublicacionRequest(
         OffsetDateTime finEn,
         @Pattern(regexp = "presencial|virtual|hibrida") String modalidad,
         String ubicacion,
-        String enlaceEnLinea,
+        @URL(regexp = "(?i)https?://[^\\s]+") String enlaceEnLinea,
         @Size(max = 50) String nivel,
         @Size(max = 120) String ponente,
-        List<Long> categoriaIds) {}
+        List<@Positive Long> categoriaIds) {}

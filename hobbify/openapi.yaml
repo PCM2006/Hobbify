@@ -242,9 +242,50 @@ paths:
                   publicaciones:
                     type: array
                     items:
-                      $ref: '#/components/schemas/PublicacionResumenEmpresa'
+                      $ref: '#/components/schemas/PublicacionDetalle'
         '404':
           description: Empresa no encontrada o fuera del catálogo público.
+  /api/v1/publicaciones/{id}:
+    get:
+      operationId: consultarPublicacionPublica
+      summary: Consultar una publicación publicada sin iniciar sesión
+      description: Borradores, archivadas e identificadores inexistentes devuelven 404, incluso para el propietario.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: Ficha con todas sus etiquetas y datos según tipo.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicacionDetalle'}
+        '404':
+          description: Publicación no visible o inexistente.
+  /api/v1/publicaciones/mias/{id}:
+    get:
+      operationId: consultarPublicacionPropia
+      summary: Consultar la ficha privada de una publicación propia
+      security:
+        - Sesion: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: Ficha propia, incluidos borradores y archivadas.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicacionDetalle'}
+        '401':
+          description: Se requiere sesión.
+        '403':
+          description: Se requiere cuenta de empresa.
+        '404':
+          description: Publicación ajena o inexistente.
   /api/v1/busquedas:
     get:
       operationId: buscarPublicaciones
@@ -469,7 +510,8 @@ components:
           type: boolean
         estado:
           type: string
-          enum: [publicada]
+          enum: [borrador, publicada, archivada]
+          description: Las consultas públicas devuelven únicamente publicada.
         inscripcion:
           type: string
           enum: [no_aplica, abierta, cerrada]
@@ -490,6 +532,7 @@ components:
         publicadaEn:
           type: string
           format: date-time
+          nullable: true
         ciudad:
           type: string
           nullable: true

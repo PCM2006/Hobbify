@@ -9,14 +9,18 @@ import com.app.hobbify.model.PerfilEmpresa;
 import com.app.hobbify.model.PerfilPublico;
 import com.app.hobbify.model.PresentacionEmpresa;
 import com.app.hobbify.repository.EmpresaRepository;
+import com.app.hobbify.repository.PublicacionRepository;
 
 @Service
 public class EmpresaService {
 
     private final EmpresaRepository empresas;
 
-    EmpresaService(EmpresaRepository empresas) {
+    private final PublicacionRepository publicaciones;
+
+    EmpresaService(EmpresaRepository empresas, PublicacionRepository publicaciones) {
         this.empresas = empresas;
+        this.publicaciones = publicaciones;
     }
 
     public PerfilEmpresa perfilPropio(String correo) {
@@ -37,6 +41,6 @@ public class EmpresaService {
     public PerfilPublico perfilPublico(long id) {
         PerfilEmpresa perfil = empresas.buscarPerfilPublico(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Empresa no encontrada"));
-        return new PerfilPublico(perfil, empresas.publicacionesVisibles(id));
+        return new PerfilPublico(perfil, publicaciones.listarPublicadasPorEmpresa(id));
     }
 }

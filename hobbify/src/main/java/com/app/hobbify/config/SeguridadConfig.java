@@ -47,7 +47,7 @@ class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/registro", "/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/empresas/me", "/api/v1/empresas/me/presentacion").hasRole("EMPRESA")
                         .requestMatchers(HttpMethod.GET, "/api/v1/empresas/{id:[0-9]+}").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/publicaciones/mias").hasRole("EMPRESA")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/publicaciones/mias", "/api/v1/publicaciones/mias/**").hasRole("EMPRESA")
                         .requestMatchers(HttpMethod.POST, "/api/v1/publicaciones").hasRole("EMPRESA")
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/busquedas",

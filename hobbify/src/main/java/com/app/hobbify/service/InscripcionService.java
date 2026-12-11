@@ -53,7 +53,7 @@ public class InscripcionService {
     }
 
     private long buscarIdUsuario(String correo) {
-        return cuentas.buscarPorCorreo(correo)
+        return cuentas.buscarPorCorreo(correo).filter(com.app.hobbify.model.Cuenta::activa)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Cuenta no disponible"))
                 .id();
     }

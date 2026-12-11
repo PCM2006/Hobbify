@@ -42,12 +42,17 @@ class PublicacionController {
 
     @GetMapping("/{id:[0-9]+}")
     PublicacionDetalle buscarPorId(@PathVariable long id) {
-        return publicaciones.buscarPorId(id);
+        return publicaciones.buscarPublicadaPorId(id);
     }
 
     @GetMapping("/mias")
     List<PublicacionDetalle> listarMias(Principal principal) {
         return publicaciones.listarMias(principal.getName());
+    }
+
+    @GetMapping("/mias/{id:[0-9]+}")
+    PublicacionDetalle buscarPropiaPorId(Principal principal, @PathVariable long id) {
+        return publicaciones.buscarPropiaPorId(principal.getName(), id);
     }
 
     @PostMapping

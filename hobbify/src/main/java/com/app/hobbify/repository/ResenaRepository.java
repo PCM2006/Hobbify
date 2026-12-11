@@ -24,7 +24,8 @@ public class ResenaRepository {
                 FROM public.resenas r
                 JOIN public.inscripciones i ON i.id_inscripcion = r.id_inscripcion
                 JOIN public.usuarios u ON u.id_usuario = i.id_usuario
-                WHERE i.id_publicacion = :idPublicacion
+                JOIN public.publicaciones p ON p.id_publicacion = i.id_publicacion
+                WHERE i.id_publicacion = :idPublicacion AND p.estado = 'publicada'
                 ORDER BY r.creada_en DESC
                 """)
                 .param("idPublicacion", idPublicacion)

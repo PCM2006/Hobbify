@@ -32,7 +32,10 @@ public class PublicacionRepository {
                                WHERE pg.id_inscripcion = i.id_inscripcion AND pg.estado = 'pendiente')))) AS cupos_ocupados,
                    p.precio, p.moneda, p.creada_en, p.publicada_en,
                    COALESCE(l.ciudad, lt.ciudad) AS ciudad,
-                   l.direccion, l.zona, l.latitud, l.longitud, l.capacidad, l.horario,
+                   COALESCE(l.direccion, lt.direccion) AS direccion,
+                   COALESCE(l.zona, lt.zona) AS zona,
+                   COALESCE(l.latitud, lt.latitud) AS latitud,
+                   COALESCE(l.longitud, lt.longitud) AS longitud, l.capacidad, l.horario,
                    COALESCE(t.id_lugar, ch.id_lugar) AS id_lugar,
                    COALESCE(t.inicio_en, ch.inicio_en) AS inicio_en,
                    COALESCE(t.fin_en, ch.fin_en) AS fin_en,
@@ -171,6 +174,18 @@ public class PublicacionRepository {
                 SELECT_BASE + FROM_BASE + "WHERE p.id_publicacion = :idPublicacion",
                 Map.of("idPublicacion", idPublicacion));
         return resultado.stream().findFirst();
+    }
+
+    public Optional<PublicacionDetalle> buscarPublicadaPorId(long idPublicacion) {
+        return ejecutarConsulta(SELECT_BASE + FROM_BASE
+                + "WHERE p.id_publicacion = :id AND p.estado = 'publicada'", Map.of("id", idPublicacion))
+                .stream().findFirst();
+    }
+
+    public List<PublicacionDetalle> listarPublicadasPorEmpresa(long idEmpresa) {
+        return ejecutarConsulta(SELECT_BASE + FROM_BASE
+                + "WHERE p.id_empresa = :id AND p.estado = 'publicada' ORDER BY p.publicada_en DESC, p.id_publicacion DESC",
+                Map.of("id", idEmpresa));
     }
 
     public List<PublicacionDetalle> listarPorEmpresa(long idEmpresa) {
