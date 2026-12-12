@@ -16,4 +16,5 @@ public record InscripcionItem(
         String codigoQr,
         OffsetDateTime creadaEn,
         OffsetDateTime confirmadaEn,
-        OffsetDateTime inicioEn) {}
+        OffsetDateTime inicioEn,
+        String horario) {}

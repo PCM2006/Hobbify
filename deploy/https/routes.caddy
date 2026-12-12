@@ -1,0 +1,14 @@
+(hobbify) {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy {$HOBBIFY_BACKEND:127.0.0.1:8080}
+	}
+	handle {
+		root * {$HOBBIFY_FRONTEND_DIST}
+		route {
+			try_files {path} /index.html
+			header /index.html Cache-Control "no-cache"
+			file_server
+		}
+	}
+}

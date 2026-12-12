@@ -165,6 +165,26 @@ class InscritosEmpresaTests {
     }
 
     @Test
+    void exportaTodasLasInscripcionesAunqueSuperenUnaPagina() throws Exception {
+        long segunda = crearPublicacion(idEmpresa, "Segundo taller de exportación");
+        for (int i = 0; i < 33; i++) {
+            long usuario = crearUsuario("Persona " + i, null, "excel-volumen-" + i + "@example.test");
+            inscribir(idPublicacion, usuario, "2026-11-27T14:00:00Z");
+            inscribir(segunda, usuario, "2026-11-27T14:00:00Z");
+        }
+        byte[] individual = mvc.perform(get(EXCEL_PUBLICACION, idPublicacion).session(sesion(ORGANIZADORA)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        byte[] consolidado = mvc.perform(get(EXCEL_EMPRESA).session(sesion(ORGANIZADORA)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var libro = new XSSFWorkbook(new ByteArrayInputStream(individual))) {
+            assertThat(libro.getSheet("Inscripciones").getPhysicalNumberOfRows()).isEqualTo(34);
+        }
+        try (var libro = new XSSFWorkbook(new ByteArrayInputStream(consolidado))) {
+            assertThat(libro.getSheet("Inscripciones").getPhysicalNumberOfRows()).isEqualTo(67);
+        }
+    }
+
+    @Test
     void elExcelVacioConservaEncabezadosYLosArchivosSonPrivados() throws Exception {
         crearEmpresa(OTRA_EMPRESA);
         crearUsuario("Ana", null, INSCRITA);

@@ -4,6 +4,8 @@ import java.security.Principal;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import com.app.hobbify.service.VisitaService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,8 +27,11 @@ class PublicacionController {
 
     private final PublicacionService publicaciones;
 
-    PublicacionController(PublicacionService publicaciones) {
+    private final VisitaService visitas;
+
+    PublicacionController(PublicacionService publicaciones, VisitaService visitas) {
         this.publicaciones = publicaciones;
+        this.visitas = visitas;
     }
 
     @GetMapping
@@ -41,8 +46,10 @@ class PublicacionController {
     }
 
     @GetMapping("/{id:[0-9]+}")
-    PublicacionDetalle buscarPorId(@PathVariable long id) {
-        return publicaciones.buscarPublicadaPorId(id);
+    PublicacionDetalle buscarPorId(@PathVariable long id, Principal principal, HttpServletRequest request) {
+        var publicacion = publicaciones.buscarPublicadaPorId(id);
+        visitas.registrar(id, principal == null ? null : principal.getName(), request.getSession().getId());
+        return publicacion;
     }
 
     @GetMapping("/mias")

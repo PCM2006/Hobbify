@@ -1,0 +1,7 @@
+{
+	email {$HOBBIFY_TLS_EMAIL}
+}
+import routes.caddy
+{$HOBBIFY_DOMAIN} {
+	import hobbify
+}

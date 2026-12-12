@@ -36,4 +36,5 @@ public record PublicacionDetalle(
         String enlaceEnLinea,
         String nivel,
         String ponente,
-        List<CategoriaItem> categorias) {}
+        List<CategoriaItem> categorias,
+        long visitas) {}

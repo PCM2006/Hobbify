@@ -42,7 +42,8 @@ public class PublicacionRepository {
                    COALESCE(t.modalidad, ch.modalidad) AS modalidad,
                    COALESCE(t.ubicacion, ch.ubicacion) AS ubicacion,
                    COALESCE(t.enlace_en_linea, ch.enlace_en_linea) AS enlace_en_linea,
-                   t.nivel, ch.ponente
+                   t.nivel, ch.ponente,
+                   (SELECT count(*) FROM public.visitas_publicacion v WHERE v.id_publicacion = p.id_publicacion) AS visitas
             """;
 
     private static final String FROM_BASE = """
@@ -346,7 +347,7 @@ public class PublicacionRepository {
                 rs.getString("enlace_en_linea"),
                 rs.getString("nivel"),
                 rs.getString("ponente"),
-                List.of())).list();
+                List.of(), rs.getLong("visitas"))).list();
 
         if (filas.isEmpty()) {
             return filas;
@@ -364,7 +365,7 @@ public class PublicacionRepository {
                     p.ciudad(), p.direccion(), p.zona(), p.latitud(), p.longitud(), p.capacidad(),
                     p.horario(), p.idLugar(), p.inicioEn(), p.finEn(), p.modalidad(), p.ubicacion(),
                     p.enlaceEnLinea(), p.nivel(), p.ponente(),
-                    categoriasPorPub.getOrDefault(p.id(), List.of())));
+                    categoriasPorPub.getOrDefault(p.id(), List.of()), p.visitas()));
         }
         return completas;
     }

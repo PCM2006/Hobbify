@@ -17,10 +17,11 @@ public class InscripcionRepository {
             SELECT i.id_inscripcion, i.id_publicacion, p.tipo, p.titulo,
                    p.id_empresa, e.nombre_comercial, i.estado, i.importe_acordado,
                    i.moneda, i.codigo_qr, i.creada_en, i.confirmada_en,
-                   COALESCE(t.inicio_en, ch.inicio_en) AS inicio_en
+                   COALESCE(t.inicio_en, ch.inicio_en) AS inicio_en, l.horario
             FROM public.inscripciones i
             JOIN public.publicaciones p ON p.id_publicacion = i.id_publicacion
             JOIN public.empresas e ON e.id_usuario = p.id_empresa
+            LEFT JOIN public.lugares l ON l.id_publicacion = p.id_publicacion
             LEFT JOIN public.talleres t ON t.id_publicacion = p.id_publicacion
             LEFT JOIN public.charlas ch ON ch.id_publicacion = p.id_publicacion
             """;
@@ -38,7 +39,8 @@ public class InscripcionRepository {
             rs.getString("codigo_qr"),
             rs.getObject("creada_en", OffsetDateTime.class),
             rs.getObject("confirmada_en", OffsetDateTime.class),
-            rs.getObject("inicio_en", OffsetDateTime.class));
+            rs.getObject("inicio_en", OffsetDateTime.class),
+            rs.getString("horario"));
 
     private final JdbcClient jdbc;
 

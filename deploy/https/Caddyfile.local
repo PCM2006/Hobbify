@@ -1,0 +1,18 @@
+{
+	admin localhost:2029
+	http_port 8081
+	https_port 8443
+	auto_https disable_redirects
+	skip_install_trust
+}
+import routes.caddy
+https://localhost:8443 {
+	# No persistir HSTS sobre localhost: conservar el desarrollo HTTP.
+	header -Strict-Transport-Security
+	tls internal
+	import hobbify
+}
+
+http://localhost:8081 {
+	redir https://localhost:8443{uri} 308
+}

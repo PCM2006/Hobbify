@@ -109,3 +109,7 @@ Una empresa no puede inscribirse en sus propias publicaciones: el backend devuel
 - Excel de toda la empresa: `GET /api/v1/empresas/me/publicaciones/inscritos.xlsx`.
 
 Después de incorporar estos cambios, reinicia el backend para cargar los endpoints y Apache POI. No requiere migraciones adicionales de base de datos.
+
+## HTTPS
+
+La rama `feat/certificado` incorpora HTTPS local en `https://localhost:8443` y configuración para publicar con dominio. Consulta [instalación, confianza del certificado y pruebas](hobbify/docs/https.md). El arranque HTTP habitual se conserva sin el perfil `proxy`.

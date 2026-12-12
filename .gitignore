@@ -1,1 +1,4 @@
 .env
+
+# Binario, certificados y claves locales de HTTPS
+.local/
