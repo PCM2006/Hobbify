@@ -62,3 +62,11 @@ Los logs y capturas de la ejecución final se conservan localmente, fuera de Git
 - [Excel individual](../../.local/https/evidence/trusted-https/individual.xlsx), [consolidado](../../.local/https/evidence/trusted-https/consolidado.xlsx) y [vacío](../../.local/https/evidence/trusted-https/vacio.xlsx).
 
 Instalación, comandos de arranque, CA y publicación futura: [https.md](https.md).
+
+## Desarrollo por HTTPS con Vite
+
+`npm run dev` ahora sirve **https://localhost:5173** directamente, con la API por el mismo origen y recarga automática por WSS. Se verificaron 8 pruebas unitarias, la compilación de producción, los 9 recorridos de `https-flows.e2e.cjs` sobre Vite y una base desechable, cookies Secure/HttpOnly/SameSite, rechazo de origen ajeno y bloqueo de las claves privadas por HTTPS y por el modo HTTP opcional. Chrome comprobó el certificado sin excepciones de TLS. La autoridad local existente se reutiliza; Firefox requiere confiar en ella por separado.
+
+La prueba de desarrollo detectó la creación de dos sesiones anónimas en cargas simultáneas de React StrictMode. La primera carga de ficha pública ahora espera una única obtención compartida de sesión/CSRF. Los recorridos comprobaron que las visitas de una sesión anónima no se duplican tras la carga y la recarga. Las descargas Excel individual, consolidada y vacía también pasaron; su espera en el runner admite la generación en frío.
+
+El log de esta ejecución está en `.local/https/evidence/dev-https-e2e.log`, fuera de Git. Las pruebas E2E utilizaron únicamente la base `hobbify_dev_https_20261212` de la instancia temporal, no la base habitual.

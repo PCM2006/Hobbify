@@ -19,7 +19,7 @@ npm ci
 npm run build:https
 ```
 
-El modo de producción usa `.env.production` con `VITE_API_URL=/api/v1`. Vite incorpora este valor al compilar: si lo cambias, vuelve a compilar. El modo `npm run dev` conserva su API HTTP local habitual.
+El modo de producción usa `.env.production` con `VITE_API_URL=/api/v1`. Vite incorpora este valor al compilar: si lo cambias, vuelve a compilar. El modo `npm run dev` usa HTTPS en 5173; `npm run dev:http` mantiene el modo HTTP anterior.
 
 Crea `hobbify/.env` a partir de `hobbify/example.env` y completa las credenciales de tu base. Si ya tienes una configuración local, puedes copiar ese `.env` a este worktree: no se incluye en Git. En una terminal, desde la raíz del backend:
 
@@ -36,6 +36,26 @@ sh scripts/https-local.sh
 Abre **https://localhost:8443**. `http://localhost:8081` redirige conservando ruta y parámetros. El proxy sirve los archivos compilados y envía `/api/*` a `127.0.0.1:8088`. El puerto HTTP habitual 8080 queda disponible para la copia de desarrollo anterior. `HOBBIFY_BACKEND` y `HOBBIFY_FRONTEND_DIST` permiten cambiar ese destino y la ubicación de `dist` sin editar código. Las rutas de React se pueden abrir directamente o recargar.
 
 El perfil `proxy` limita Spring a loopback, confía únicamente en cabeceras reenviadas desde loopback y marca `JSESSIONID` como `Secure`, conservando `HttpOnly`, `SameSite=Lax` y CSRF. No actives ese perfil para acceder directamente por HTTP. El arranque sin perfil conserva su configuración previa.
+
+## Desarrollo con npm run dev
+
+Después de la instalación inicial de la autoridad local, usa dos terminales:
+
+```sh
+# Backend, desde la raíz de Hobbify:
+sh hobbify/run-https-local.sh
+```
+
+```sh
+# Frontend, desde Hobbify-Frontend-:
+npm run dev
+```
+
+Abre **https://localhost:5173**. Vite sirve HTTPS directamente y recarga los cambios de React al guardar. Sus llamadas a `/api/*` pasan al backend 8088 por loopback; el navegador utiliza un único origen HTTPS. El perfil y el script permiten los orígenes 5173 y 8443. Si el backend estaba arrancado con la configuración anterior, reinícialo para cargar ambos orígenes.
+
+No necesitas ejecutar Caddy ni compilar `dist` para este modo una vez instalada la autoridad. El script del frontend emite un certificado de 30 días para `localhost` usando esa misma autoridad; al arrancar renueva si queda menos de un día. Las claves quedan en `.local/https`, excluidas de Git y del servidor de archivos. La versión compilada en 8443 sigue siendo independiente y usa Caddy.
+
+Para ejecutar las pruebas HTTPS contra Vite en un puerto desechable: `HOBBIFY_DEV_API_TARGET=http://127.0.0.1:8087 npm run dev -- --port 5177`, backend con origen `https://localhost:5177`, base desechable y `E2E_BASE_URL=https://localhost:5177`. Para repetir las pruebas HTTP anteriores, usa `npm run dev:http`.
 
 ## Confianza del certificado local
 
