@@ -4,15 +4,6 @@ Esta guía permite que cada integrante ejecute Hobbify en **su propia computador
 
 Cada equipo genera su propia autoridad certificadora local (CA) y sus certificados. Descargar el código no instala esa confianza en el navegador: el propietario de cada computadora debe autorizarla una vez. No hay que copiar la autoridad ni las claves privadas de Irene.
 
-## 0. Antes de compartir el código: publicar las ramas
-
-Al preparar esta guía, `feat/certificado` todavía no estaba publicada en ninguno de los dos repositorios. Quien mantiene los repositorios debe subirla antes de que los demás intenten clonarla. Estos comandos se ejecutan en el equipo que ya tiene los cambios:
-
-```sh
-git -C /ruta/a/Hobbify push -u origin feat/certificado
-git -C /ruta/a/Hobbify-Frontend- push -u origin feat/certificado
-```
-
 No hace falta fusionar con `main` para probar HTTPS. Las instrucciones siguientes usan `feat/certificado` en ambos repositorios.
 
 ## 1. Preparar herramientas y carpetas

@@ -2,3 +2,6 @@
 
 # Binario, certificados y claves locales de HTTPS
 .local/
+
+# Informes y entregables fuera del repositorio
+/entregables/
