@@ -112,4 +112,6 @@ Después de incorporar estos cambios, reinicia el backend para cargar los endpoi
 
 ## HTTPS
 
+Para que otro integrante lo instale en su computadora, sigue la [guía de HTTPS para el equipo](hobbify/docs/GUIA_HTTPS_EQUIPO.md), con pasos para Windows, macOS, Linux y Firefox.
+
 La rama `feat/certificado` incorpora HTTPS local en `https://localhost:8443` y configuración para publicar con dominio. Consulta [instalación, confianza del certificado y pruebas](hobbify/docs/https.md). El arranque HTTP habitual se conserva sin el perfil `proxy`.
